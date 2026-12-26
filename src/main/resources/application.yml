@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: nexus-agent-platform
+  cloud:
+    # 生产化扩展: 接入 Nacos 注册中心时置为 true 并配置 server-addr。
+    # 本地单机演示保持关闭 —— 平台零外部依赖即可完整运行。
+    nacos:
+      discovery:
+        enabled: false
+        server-addr: 127.0.0.1:8848
+    sentinel:
+      eager: true
+      # Sentinel 控制台为可选部署: 生产环境可通过 spring.cloud.sentinel.transport.dashboard
+      # 配置 dashboard 地址可视化流控规则; 本地演示不配置, 流控/熔断规则由代码装载。
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+nexus:
+  data-dir: ./data
+  # LLM 网关
+  llm:
+    # 默认模型路由链: 主模型 → 降级模型 → ... → 最后兜底 deterministic(本地仿真大脑)
+    route: claude-opus-5,claude-sonnet-5,deterministic
+    request-timeout-seconds: 120
+    max-retries: 2
+    retry-backoff-ms: 800
+    max-tokens-per-turn: 16000
+    # 上下文管理
+    context:
+      warning-threshold-ratio: 0.7
+      compact-threshold-ratio: 0.85
+    # Sentinel 熔断: 30s 内错误率 > 50% 触发熔断, 30s 后半开恢复
+    sentinel:
+      qps-limit: 20
+      degrade-error-ratio: 0.5
+      degrade-window-seconds: 30
+  runtime:
+    max-turns-per-agent: 12
+    executor-pool-size: 8
+  security:
+    # 危险工具(写文件/执行 shell)默认需要人工审批; 演示可用 auto-approve 覆盖
+    approval-required-by-default: true
+    sandbox-root: ${nexus.data-dir}/sandbox
+  observability:
+    metrics-window-minutes: 60

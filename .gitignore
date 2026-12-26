@@ -1,0 +1,18 @@
+# Maven 构建产物
+target/
+
+# 运行时数据(运行事件日志/沙箱工件, 本地生成)
+data/
+
+# IDE 与本地工具
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# 日志
+*.log
+logs/
+
+# Claude Code 本地会话数据
+.claude/
